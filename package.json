@@ -1,6 +1,6 @@
 {
 	"name": "directus-extension-auto-slug-hook",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Directus hook that generates unique slugs server-side from a configurable source field.",
 	"private": true,
 	"license": "MIT",
