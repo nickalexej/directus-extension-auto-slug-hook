@@ -2,9 +2,15 @@
 
 Alle relevanten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [1.0.1] – 2026-12-02
+
+### Geändert
+- Lizenz auf MIT umgestellt, Repository öffentlich.
+- Projektneutrale Formulierungen in README und Changelog.
+
 ## [1.0.0] – 2026-12-02
 
-Erstes eigenständiges Release (vorher Teil des Projekts marks-grillhaus als `0.1.0`).
+Erstes eigenständiges Release (vorher als `0.1.0` Teil eines Kundenprojekts).
 
 ### Hinzugefügt
 - Konfiguration über `AUTO_SLUG_COLLECTIONS` (`collection:quellfeld[:slugfeld]`) statt hart codierter Collections.

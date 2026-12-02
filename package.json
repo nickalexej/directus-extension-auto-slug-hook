@@ -3,7 +3,7 @@
 	"version": "1.0.0",
 	"description": "Directus hook that generates unique slugs server-side from a configurable source field.",
 	"private": true,
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"author": "Flokani GmbH",
 	"repository": {
 		"type": "git",

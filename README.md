@@ -4,6 +4,7 @@ Directus-Hook, der Slugs **serverseitig** aus einem Quellfeld erzeugt (z. B. `ti
 Welche Collections betroffen sind, steuert die Umgebungsvariable `AUTO_SLUG_COLLECTIONS` – der Code selbst ist projektneutral.
 
 - Host: Directus `^12.0.0` · Node 22 · Typ `hook` (`items.create`, `items.update`)
+- Lizenz: [MIT](LICENSE)
 - Versionierung: [SemVer](https://semver.org/lang/de/), Änderungen in [CHANGELOG.md](CHANGELOG.md)
 
 ## Verhalten
