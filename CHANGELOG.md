@@ -2,7 +2,7 @@
 
 Alle relevanten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [1.1.0] – 2026-12-18
 
 ### Hinzugefügt
 - Optionales Datumsfeld je Collection: `collection:quellfeld[:slugfeld[:datumsfeld]]`. Bei gleichem Slug wird zuerst `-JJJJ-MM` aus dem Datumsfeld angehängt, erst danach `-2`, `-3`, …
