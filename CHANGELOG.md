@@ -2,6 +2,13 @@
 
 Alle relevanten Änderungen an diesem Projekt. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+- Optionales Datumsfeld je Collection: `collection:quellfeld[:slugfeld[:datumsfeld]]`. Bei gleichem Slug wird zuerst `-JJJJ-MM` aus dem Datumsfeld angehängt, erst danach `-2`, `-3`, …
+- Leeres Slugfeld in der Konfiguration (`events:titel::datum_start`) fällt auf `slug` zurück.
+- Tests für den Hook-Ablauf mit gemocktem `ItemsService`.
+
 ## [1.0.1] – 2026-12-02
 
 ### Geändert

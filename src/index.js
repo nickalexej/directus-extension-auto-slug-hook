@@ -1,6 +1,6 @@
 // defineHook() from @directus/extensions-sdk is an identity helper; exporting the plain
 // function keeps the SDK (and zod) out of the bundle.
-import { CONFIG_ENV_KEY, parseConfig, slugify, toStringValue } from './lib.js';
+import { CONFIG_ENV_KEY, dateSuffix, parseConfig, slugCandidate, slugify, toStringValue } from './lib.js';
 
 async function createItemsService(collection, context, services, getSchema) {
 	const { ItemsService } = services;
@@ -17,13 +17,12 @@ async function getPrimaryKeyField(collection, getSchema) {
 	return schema.collections?.[collection]?.primary ?? 'id';
 }
 
-async function ensureUniqueSlug(collection, slugField, baseSlug, key, context, services, getSchema) {
+async function ensureUniqueSlug(collection, slugField, baseSlug, suffix, key, context, services, getSchema) {
 	const service = await createItemsService(collection, context, services, getSchema);
 	const primaryKey = await getPrimaryKeyField(collection, getSchema);
-	let candidate = baseSlug;
-	let suffix = 2;
 
-	while (true) {
+	for (let attempt = 0; ; attempt += 1) {
+		const candidate = slugCandidate(baseSlug, suffix, attempt);
 		const matches = await service.readByQuery({
 			fields: [primaryKey],
 			filter: {
@@ -38,9 +37,6 @@ async function ensureUniqueSlug(collection, slugField, baseSlug, key, context, s
 		if (matches.length === 0) {
 			return candidate;
 		}
-
-		candidate = `${baseSlug}-${suffix}`;
-		suffix += 1;
 	}
 }
 
@@ -60,7 +56,7 @@ async function applyAutoSlug(payload, meta, context, config, services, getSchema
 		return payload;
 	}
 
-	const { sourceField, slugField } = settings;
+	const { sourceField, slugField, dateField } = settings;
 	const nextPayload = { ...payload };
 	// Batch updates would write the same slug into several items – leave them alone.
 	if (Array.isArray(meta.keys) && meta.keys.length > 1) {
@@ -74,12 +70,13 @@ async function applyAutoSlug(payload, meta, context, config, services, getSchema
 	}
 
 	let sourceValue = toStringValue(nextPayload[sourceField]);
+	let suffix = dateField ? dateSuffix(nextPayload[dateField]) : '';
 
 	if (existingKey !== undefined && existingKey !== null) {
 		const existingItem = await loadExistingItem(
 			meta.collection,
 			existingKey,
-			[slugField, sourceField],
+			dateField ? [slugField, sourceField, dateField] : [slugField, sourceField],
 			context,
 			services,
 			getSchema,
@@ -92,6 +89,10 @@ async function applyAutoSlug(payload, meta, context, config, services, getSchema
 
 		if (!sourceValue) {
 			sourceValue = toStringValue(existingItem?.[sourceField]);
+		}
+
+		if (dateField && !suffix) {
+			suffix = dateSuffix(existingItem?.[dateField]);
 		}
 	}
 
@@ -109,6 +110,7 @@ async function applyAutoSlug(payload, meta, context, config, services, getSchema
 		meta.collection,
 		slugField,
 		baseSlug,
+		suffix,
 		existingKey,
 		context,
 		services,

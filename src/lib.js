@@ -40,10 +40,12 @@ function toEntries(raw) {
 }
 
 /**
- * Parses `collection:sourceField[:slugField]` entries, e.g.
- * "news:titel,marken:name,events:titel:url_slug".
+ * Parses `collection:sourceField[:slugField[:dateField]]` entries, e.g.
+ * "news:titel,marken:name,events:titel:url_slug,grillseminare:titel::datum_start".
+ * An empty slugField falls back to `slug`. With a dateField, slug collisions get
+ * a `-YYYY-MM` suffix from that field before falling back to `-2`, `-3`, …
  *
- * @returns {{ collections: Map<string, { sourceField: string, slugField: string }>, errors: string[] }}
+ * @returns {{ collections: Map<string, { sourceField: string, slugField: string, dateField: string | null }>, errors: string[] }}
  */
 export function parseConfig(raw) {
 	const collections = new Map();
@@ -51,14 +53,18 @@ export function parseConfig(raw) {
 
 	for (const entry of toEntries(raw)) {
 		const parts = entry.split(':').map((part) => part.trim());
-		const [collection, sourceField, slugField = DEFAULT_SLUG_FIELD] = parts;
+		const [collection, sourceField, rawSlugField, rawDateField] = parts;
+		const slugField = rawSlugField || DEFAULT_SLUG_FIELD;
+		const dateField = rawDateField || null;
 
 		if (
 			parts.length < 2 ||
-			parts.length > 3 ||
-			![collection, sourceField, slugField].every((p) => IDENTIFIER.test(p))
+			parts.length > 4 ||
+			![collection, sourceField, slugField].every((p) => IDENTIFIER.test(p)) ||
+			(dateField !== null && !IDENTIFIER.test(dateField)) ||
+			(parts.length === 4 && dateField === null)
 		) {
-			errors.push(`Invalid entry "${entry}" (expected collection:sourceField[:slugField])`);
+			errors.push(`Invalid entry "${entry}" (expected collection:sourceField[:slugField[:dateField]])`);
 			continue;
 		}
 
@@ -67,8 +73,47 @@ export function parseConfig(raw) {
 			continue;
 		}
 
-		collections.set(collection, { sourceField, slugField });
+		collections.set(collection, { sourceField, slugField, dateField });
 	}
 
 	return { collections, errors };
+}
+
+/**
+ * Returns `YYYY-MM` for a Directus date, datetime or timestamp value, or '' when
+ * the value is missing or unparsable. Strings are read literally (no time zone
+ * shift), so "2027-08-31T23:30:00" stays in August.
+ */
+export function dateSuffix(value) {
+	if (value instanceof Date) {
+		if (Number.isNaN(value.getTime())) return '';
+		return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}`;
+	}
+
+	const match = /^(\d{4})-(\d{2})/.exec(toStringValue(value));
+	if (!match) return '';
+
+	const month = Number(match[2]);
+	return month >= 1 && month <= 12 ? `${match[1]}-${match[2]}` : '';
+}
+
+/**
+ * Slug candidates in the order they are tried:
+ * without date: base, base-2, base-3, …
+ * with date:    base, base-YYYY-MM, base-YYYY-MM-2, base-YYYY-MM-3, …
+ *
+ * @param {string} baseSlug
+ * @param {string} suffix  result of dateSuffix(), may be ''
+ * @param {number} attempt 0-based
+ */
+export function slugCandidate(baseSlug, suffix, attempt) {
+	if (attempt === 0) return baseSlug;
+	if (!suffix) return `${baseSlug}-${attempt + 1}`;
+
+	const dated = baseSlug.endsWith(`-${suffix}`) ? baseSlug : `${baseSlug}-${suffix}`;
+	if (attempt === 1 && dated !== baseSlug) return dated;
+
+	// When the base already ends with the date, attempt 1 continues with -2.
+	const counter = dated === baseSlug ? attempt + 1 : attempt;
+	return `${dated}-${counter}`;
 }

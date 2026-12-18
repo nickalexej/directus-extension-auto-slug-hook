@@ -12,22 +12,23 @@ Welche Collections betroffen sind, steuert die Umgebungsvariable `AUTO_SLUG_COLL
 - Slug wird nur gesetzt, wenn das Item **noch keinen** hat. Manuell gesetzte Slugs bleiben unangetastet.
 - **Create:** Slug aus dem Quellfeld → Eindeutigkeit prüfen → in den Payload schreiben.
 - **Update:** Hat das Item schon einen Slug, passiert nichts – auch wenn sich der Titel ändert (URLs bleiben stabil). Ist der Slug leer bzw. wird er im Payload geleert, wird er neu erzeugt.
-- **Kollisionen:** automatisch `-2`, `-3`, … anhängen.
+- **Kollisionen:** automatisch `-2`, `-3`, … anhängen. Mit Datumsfeld (siehe Konfiguration) zuerst Monat und Jahr: `titel-2027-08`, erst danach `titel-2027-08-2`. Enthält der Titel das Datum schon, wird es nicht doppelt angehängt.
 - **Batch-Updates** (mehrere Keys auf einmal) werden ignoriert, damit nicht mehrere Items denselben Slug bekommen.
 - **Slugify:** Kleinbuchstaben, `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`, `&→und`, Akzente entfernt (NFKD), nur `[a-z0-9-]`.
 
 ## Konfiguration
 
 ```env
-AUTO_SLUG_COLLECTIONS=news:titel,events:titel,marken:name
+AUTO_SLUG_COLLECTIONS=news:titel,events:titel::datum_start,marken:name
 ```
 
-Format pro Eintrag: `collection:quellfeld[:slugfeld]` – Slugfeld ist standardmäßig `slug`, der Primärschlüssel wird aus dem Schema gelesen.
+Format pro Eintrag: `collection:quellfeld[:slugfeld[:datumsfeld]]` – Slugfeld ist standardmäßig `slug` (auch wenn es leer bleibt, wie in `events:titel::datum_start`), der Primärschlüssel wird aus dem Schema gelesen. Das optionale Datumsfeld (Date, DateTime oder Timestamp) liefert bei Kollisionen den Suffix `JJJJ-MM`. Gelesen wird der gespeicherte Wert ohne Zeitzonen-Umrechnung.
 
 | Beispiel | Bedeutung |
 |---|---|
 | `news:titel` | `news.slug` aus `news.titel` |
 | `produkte:name:url_slug` | `produkte.url_slug` aus `produkte.name` |
+| `events:titel::datum_start` | `events.slug` aus `events.titel`, bei gleichem Titel `…-2027-08` aus `datum_start` |
 
 Beim Start loggt der Hook `[auto-slug] active for: …`. Fehlt die Variable oder ist sie leer, loggt er eine Warnung und bleibt inaktiv. Ungültige Einträge werden mit Warnung übersprungen.
 
